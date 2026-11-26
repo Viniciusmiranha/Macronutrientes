@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!form.reportValidity()) return;
@@ -280,7 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const troca = api.alterarSenha(senhaAtual, novaSenha);
+      const troca = await api.alterarSenha(senhaAtual, novaSenha);
       if (!troca.ok) {
         mostrarFeedback(troca.erro, true);
         return;

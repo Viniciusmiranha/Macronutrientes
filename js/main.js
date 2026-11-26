@@ -204,8 +204,13 @@ sections.forEach(
 
 const CHAVE_PREFERENCIAS = "nutriqPreferencias";
 const CHAVE_TEMA_LEGADA = "nutriq-theme";
+const MODO_DEMONSTRACAO = window.NutriqApi?.modoDemonstracao() === true;
 
 function modoEscuroSalvo() {
+    if (MODO_DEMONSTRACAO) {
+        return Boolean(window.NutriqApi.perfil().preferencias?.modoEscuro);
+    }
+
     try {
         const preferencias = JSON.parse(
             localStorage.getItem(CHAVE_PREFERENCIAS) || "null"
@@ -230,6 +235,13 @@ function aplicarTema(dark) {
 }
 
 function persistirTema(dark) {
+    if (MODO_DEMONSTRACAO) {
+        if (window.NutriqApi.usuario()) {
+            window.NutriqApi.salvarPerfil({ preferencias: { modoEscuro: dark } });
+        }
+        return;
+    }
+
     try {
         const preferencias = JSON.parse(
             localStorage.getItem(CHAVE_PREFERENCIAS) || "{}"
@@ -256,7 +268,8 @@ window.addEventListener("nutriqTemaAlterado", evento => {
 });
 
 window.addEventListener("storage", evento => {
-    if (evento.key === CHAVE_PREFERENCIAS || evento.key === CHAVE_TEMA_LEGADA) {
+    if (evento.key === (MODO_DEMONSTRACAO ? "nutriqDemoV1" : CHAVE_PREFERENCIAS) ||
+        (!MODO_DEMONSTRACAO && evento.key === CHAVE_TEMA_LEGADA)) {
         aplicarTema(modoEscuroSalvo());
     }
 });

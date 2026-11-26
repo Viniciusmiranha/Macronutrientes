@@ -148,7 +148,7 @@ async function aplicarSchema(acesso) {
 }
 
 async function conectar() {
-    if (config.modoSemBanco) {
+    if (config.modoSemBanco || config.modoDemonstracao) {
         return { externo: false, descricao: "desativado" };
     }
 

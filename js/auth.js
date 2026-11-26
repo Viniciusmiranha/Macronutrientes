@@ -103,9 +103,13 @@ resetForm?.addEventListener("submit", async event => {
     const token = parametros.get("redefinir");
     if (!token || !resetForm) {
         if (loginForm) {
-            fetch("/api/auth/sessao", { credentials: "same-origin" })
-                .then(resposta => { if (resposta.ok) window.location.replace("pagina1.html"); })
-                .catch(() => {});
+            if (NutriqApi.modoDemonstracao()) {
+                if (NutriqApi.usuario()) window.location.replace("pagina1.html");
+            } else {
+                fetch("/api/auth/sessao", { credentials: "same-origin" })
+                    .then(resposta => { if (resposta.ok) window.location.replace("pagina1.html"); })
+                    .catch(() => {});
+            }
         }
         return;
     }
@@ -168,12 +172,14 @@ loginForm?.addEventListener(
             return;
         }
 
-        sessionStorage.setItem("usuarioLogado", "true");
-        sessionStorage.setItem("perfilUsuario", resposta.dados.usuario.perfil);
-        if (resposta.dados.perfil?.preferencias) {
-            try {
-                localStorage.setItem("nutriqPreferencias", JSON.stringify(resposta.dados.perfil.preferencias));
-            } catch {}
+        if (!NutriqApi.modoDemonstracao()) {
+            sessionStorage.setItem("usuarioLogado", "true");
+            sessionStorage.setItem("perfilUsuario", resposta.dados.usuario.perfil);
+            if (resposta.dados.perfil?.preferencias) {
+                try {
+                    localStorage.setItem("nutriqPreferencias", JSON.stringify(resposta.dados.perfil.preferencias));
+                } catch {}
+            }
         }
         window.location.href = "pagina1.html";
     }

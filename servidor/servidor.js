@@ -12,6 +12,7 @@ const { ErroApi } = require("./utils/erros");
 
 const app = express();
 let bancoConectado = false;
+const bancoDesativado = config.modoSemBanco || config.modoDemonstracao;
 
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
@@ -28,13 +29,17 @@ api.use((req, res, next) => {
 api.get("/status", (req, res) => res.json({
     ok: true,
     email: email.configurado,
-    banco: { conectado: bancoConectado, modo: config.modoSemBanco ? "desativado" : "mysql" }
+    modoDemonstracao: config.modoDemonstracao,
+    modo: config.modoDemonstracao ? "demonstracao" : (config.modoSemBanco ? "sem-banco" : "mysql"),
+    banco: { conectado: bancoConectado, modo: bancoConectado ? "mysql" : "desativado" }
 }));
 api.use((req, res, next) => {
-    if (!config.modoSemBanco) return next();
+    if (!bancoDesativado) return next();
     res.status(503).json({
-        erro: "Esta operação requer o banco de dados, mas ele está desativado neste modo.",
-        codigo: "BANCO_INDISPONIVEL"
+        erro: config.modoDemonstracao
+            ? "Esta rota pertence à API MySQL e não é usada no modo de demonstração."
+            : "Esta operação requer o banco de dados, mas ele está desativado neste modo.",
+        codigo: config.modoDemonstracao ? "API_MYSQL_DESATIVADA" : "BANCO_INDISPONIVEL"
     });
 });
 api.use(carregarSessao);
@@ -120,8 +125,8 @@ async function encerrar(codigo = 0) {
 async function iniciar() {
     console.log("");
     console.log("  Iniciando o NUTRIQ...");
-    let descricaoBanco = "desativado";
-    if (!config.modoSemBanco) {
+    let descricaoBanco = config.modoDemonstracao ? "desativado (demonstração localStorage)" : "desativado";
+    if (!bancoDesativado) {
         const conexao = await banco.conectar();
         bancoConectado = true;
         descricaoBanco = `MySQL ${conexao.descricao}`;

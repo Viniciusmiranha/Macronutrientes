@@ -17,6 +17,30 @@
         try { return texto ? JSON.parse(texto) : null; } catch (e) { return null; }
     }
 
+    function detectarModoDemonstracao() {
+        if (global.location.protocol === "file:") return false;
+        var xhr = new XMLHttpRequest();
+        try {
+            xhr.open("GET", "/api/status", false);
+            xhr.setRequestHeader("Accept", "application/json");
+            xhr.send(null);
+        } catch (e) {
+            return false;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) return false;
+        var status = interpretar(xhr.responseText);
+        return Boolean(status && status.modoDemonstracao === true);
+    }
+
+    var modoDemonstracao = detectarModoDemonstracao();
+    if (modoDemonstracao) {
+        if (!global.NutriqDemoStore) {
+            throw new Error("O armazenamento do modo de demonstração não foi carregado.");
+        }
+        global.NutriqApi = global.NutriqDemoStore.criarApi(publica);
+        return;
+    }
+
     function irParaLogin() {
         if (!publica) global.location.replace("index.html");
     }
@@ -130,6 +154,7 @@
     }
 
     var api = {
+        modoDemonstracao: function () { return false; },
         erro: function () { return ultimoErro; },
         mensagemErro: function (padrao) { return (ultimoErro && ultimoErro.erro) || padrao; },
         limparCache: limparCache,

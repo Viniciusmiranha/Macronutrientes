@@ -27,6 +27,7 @@ module.exports = {
     porta,
     host: process.env.HOST || "127.0.0.1",
     modoSemBanco: booleano(process.env.NUTRIQ_MODO_SEM_BANCO, false),
+    modoDemonstracao: booleano(process.env.NUTRIQ_MODO_DEMO, false),
     urlPublica: (process.env.URL_PUBLICA || `http://localhost:${porta}`).replace(/\/+$/, ""),
 
     banco: {
