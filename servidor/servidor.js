@@ -11,6 +11,7 @@ const { cabecalhos, mesmaOrigem } = require("./middlewares/seguranca");
 const { ErroApi } = require("./utils/erros");
 
 const app = express();
+let bancoConectado = false;
 
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
@@ -19,13 +20,24 @@ app.use(cabecalhos);
 const api = express.Router();
 api.use(express.json({ limit: "3mb" }));
 api.use(mesmaOrigem);
-api.use(carregarSessao);
 api.use((req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     next();
 });
 
-api.get("/status", (req, res) => res.json({ ok: true, email: email.configurado }));
+api.get("/status", (req, res) => res.json({
+    ok: true,
+    email: email.configurado,
+    banco: { conectado: bancoConectado, modo: config.modoSemBanco ? "desativado" : "mysql" }
+}));
+api.use((req, res, next) => {
+    if (!config.modoSemBanco) return next();
+    res.status(503).json({
+        erro: "Esta operação requer o banco de dados, mas ele está desativado neste modo.",
+        codigo: "BANCO_INDISPONIVEL"
+    });
+});
+api.use(carregarSessao);
 api.use("/auth", require("./rotas/auth"));
 api.use(exigirLogin);
 api.use("/perfil", require("./rotas/perfil"));
@@ -108,16 +120,21 @@ async function encerrar(codigo = 0) {
 async function iniciar() {
     console.log("");
     console.log("  Iniciando o NUTRIQ...");
-    const conexao = await banco.conectar();
-    await contas.limparSessoes();
-    setInterval(() => contas.limparSessoes().catch(() => {}), 60 * 60 * 1000).unref();
-    lembretes.iniciar();
+    let descricaoBanco = "desativado";
+    if (!config.modoSemBanco) {
+        const conexao = await banco.conectar();
+        bancoConectado = true;
+        descricaoBanco = `MySQL ${conexao.descricao}`;
+        await contas.limparSessoes();
+        setInterval(() => contas.limparSessoes().catch(() => {}), 60 * 60 * 1000).unref();
+        lembretes.iniciar();
+    }
 
     servidor = app.listen(config.porta, config.host, () => {
         console.log("");
         console.log("  NUTRIQ em execução");
         console.log(`  Endereço: ${config.urlPublica}`);
-        console.log(`  Banco de dados: MySQL ${conexao.descricao}`);
+        console.log(`  Banco de dados: ${descricaoBanco}`);
         console.log(`  E-mail: ${email.configurado ? "SMTP configurado" : "modo de teste (mensagens salvas em servidor/emails)"}`);
         console.log("  Para encerrar, pressione Ctrl+C ou feche esta janela.");
         console.log("");

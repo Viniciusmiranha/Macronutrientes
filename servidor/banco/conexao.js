@@ -148,6 +148,10 @@ async function aplicarSchema(acesso) {
 }
 
 async function conectar() {
+    if (config.modoSemBanco) {
+        return { externo: false, descricao: "desativado" };
+    }
+
     const externo = Boolean(config.banco.host);
     let acesso;
 

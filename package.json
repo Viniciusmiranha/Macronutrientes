@@ -5,7 +5,8 @@
   "description": "NUTRIQ - plataforma para nutricionistas",
   "main": "servidor/servidor.js",
   "scripts": {
-    "start": "node servidor/servidor.js"
+    "start": "node servidor/servidor.js",
+    "start:sem-banco": "node -e \"process.env.NUTRIQ_MODO_SEM_BANCO='true'; require('./servidor/servidor.js')\""
   },
   "engines": {
     "node": ">=20.12"
